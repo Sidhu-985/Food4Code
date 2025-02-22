@@ -35,7 +35,7 @@ export function TypewriterEffectSmoothDemo() {
   return (
     (<div className="flex flex-col items-center justify-center h-[40rem]">
       <p className="text-neutral-600 dark:text-neutral-200 text-xs sm:text-base  ">
-        The road to Food starts from here
+        The road to food starts from here
       </p>
       <TypewriterEffectSmooth words={words} />
       <div

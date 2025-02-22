@@ -6,6 +6,7 @@ import { InfiniteMovingCards } from '@/components/infinite-moving-cards';
 import { BreakFast } from '@/components/Home/BreakFast';
 import {SideBar} from '../components/Home/SideBar'
 import { FrontPage, TypewriterEffectSmoothDemo } from '@/components/Start/FrontPage';
+import { MainPage } from '@/components/Auth/MainPage';
 
 export default function Home() {
   // const [activeTab, setActiveTab] = useState('Delivery');
@@ -30,7 +31,8 @@ export default function Home() {
     //   </div>
     // </div>
     <div className='flex bg-white transition-all duration-300'>
-      <FrontPage />
+      {/* <FrontPage /> */}
+      <MainPage />
     </div>
   );
 }

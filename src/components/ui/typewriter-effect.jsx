@@ -9,7 +9,6 @@ export const TypewriterEffect = ({
   className,
   cursorClassName
 }) => {
-  // split text inside of words into array of characters
   const wordsArray = words.map((word) => {
     return {
       ...word,
@@ -47,7 +46,7 @@ export const TypewriterEffect = ({
               </motion.span>
             ))}
             {idx !== wordsArray.length - 1 && (
-              <motion.span className="inline-block">&nbsp;</motion.span> // Space between words
+              <motion.span className="inline-block">&nbsp;</motion.span> 
             )}
           </span>
         ))}
@@ -87,7 +86,6 @@ export const TypewriterEffectSmooth = ({
   className,
   cursorClassName
 }) => {
-  // split text inside of words into array of characters
   const wordsArray = words.map((word) => {
     return {
       ...word,
