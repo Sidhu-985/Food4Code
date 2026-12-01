@@ -5,10 +5,11 @@ import { motion } from "motion/react";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { ExpandableDishGrid } from "@/components/menu/ExpandableDishGrid";
 import { cn } from "@/lib/utils";
+import { styleFor } from "@/lib/categories";
 
-export function MenuBrowser({ dishes, categories }) {
+export function MenuBrowser({ dishes, categories, initialCategory = "All" }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
+  const [category, setCategory] = useState(initialCategory);
   const [vegOnly, setVegOnly] = useState(false);
 
   const placeholders = useMemo(() => {
@@ -30,7 +31,7 @@ export function MenuBrowser({ dishes, categories }) {
 
   return (
     <>
-      <div className="mt-8">
+      <div>
         <PlaceholdersAndVanishInput
           placeholders={placeholders}
           onChange={(e) => setQuery(e.target.value)}
@@ -55,11 +56,17 @@ export function MenuBrowser({ dishes, categories }) {
               {category === t && (
                 <motion.span
                   layoutId="category-pill"
-                  className="absolute inset-0 rounded-full bg-ink"
+                  className={cn(
+                    "absolute inset-0 rounded-full transition-colors duration-300",
+                    t === "All" ? "bg-ink" : styleFor(t).pill
+                  )}
                   transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
                 />
               )}
-              <span className="relative">{t}</span>
+              <span className="relative">
+                {t !== "All" && <span aria-hidden className="mr-1">{styleFor(t).emoji}</span>}
+                {t}
+              </span>
             </button>
           ))}
         </div>

@@ -5,6 +5,7 @@ export default {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/lib/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
   	extend: {
@@ -18,6 +19,9 @@ export default {
   			coral: '#F2542D',
   			leaf: '#2F7D4F',
   			husk: '#8A5A3B',
+  			mango: '#FFB627',
+  			lagoon: '#14958A',
+  			berry: '#D9407A',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

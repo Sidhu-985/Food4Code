@@ -32,7 +32,7 @@ export function Navbar({ user, isAdmin }) {
     <header className="sticky top-0 z-40 border-b border-ink/5 bg-cream/80 backdrop-blur-md">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <Link href="/" className="flex items-center gap-2" onClick={() => setOpen(false)}>
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-lg" aria-hidden>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-mango via-coral to-berry text-lg shadow-md shadow-coral/30" aria-hidden>
             🥥
           </span>
           <span className="font-display text-xl font-bold tracking-tight">Coconut</span>
