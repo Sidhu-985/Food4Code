@@ -17,11 +17,12 @@ export const formatTime = (iso) =>
 
 // Columns the kitchen board needs for each order (customer name comes via profiles).
 export const ORDER_SELECT =
-  "id, status, total, note, created_at, user_id, order_items(id, name, quantity), profiles(full_name)";
+  "id, status, total, note, created_at, user_id, payment_method, payment_status, order_items(id, name, quantity), profiles(full_name), restaurants(name, emoji, accent)";
 
-export const ORDER_STATUSES =["pending", "preparing", "ready", "completed", "cancelled"];
+export const ORDER_STATUSES = ["awaiting_payment", "pending", "preparing", "ready", "completed", "cancelled"];
 
 export const STATUS_STYLES = {
+  awaiting_payment: "bg-violet-100 text-violet-800",
   pending: "bg-amber-100 text-amber-800",
   preparing: "bg-blue-100 text-blue-800",
   ready: "bg-emerald-100 text-emerald-800",
@@ -30,6 +31,7 @@ export const STATUS_STYLES = {
 };
 
 export const STATUS_LABELS = {
+  awaiting_payment: "Waiting for payment",
   pending: "Order placed",
   preparing: "Being prepared",
   ready: "Ready for pickup",

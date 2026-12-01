@@ -1,21 +1,43 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { PlaceholdersAndVanishInput } from "@/components/ui/placeholders-and-vanish-input";
 import { ExpandableDishGrid } from "@/components/menu/ExpandableDishGrid";
+import { useLiveMenu } from "@/components/menu/useLiveMenu";
 import { cn } from "@/lib/utils";
-import { styleFor } from "@/lib/categories";
+import { CATEGORY_ORDER, styleFor } from "@/lib/categories";
 
-export function MenuBrowser({ dishes, categories, initialCategory = "All" }) {
+const NOTICE_STYLE = {
+  warn: "bg-ink text-cream",
+  good: "bg-leaf text-white",
+  info: "bg-coral text-white",
+};
+
+export function MenuBrowser({ dishes: initialDishes, restaurant, initialCategory = "All" }) {
+  const { dishes: liveDishes, notice } = useLiveMenu(initialDishes, restaurant.id);
+  // Each dish carries its restaurant so the bag knows where the order goes.
+  const dishes = useMemo(() => {
+    const r = { id: restaurant.id, name: restaurant.name, slug: restaurant.slug, accent: restaurant.accent };
+    return liveDishes.map((d) => ({ ...d, restaurant: r }));
+  }, [liveDishes, restaurant.id, restaurant.name, restaurant.slug, restaurant.accent]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(initialCategory);
   const [vegOnly, setVegOnly] = useState(false);
 
+  const categories = useMemo(
+    () =>
+      [...new Set(dishes.map((d) => d.category))].sort(
+        (a, b) => (CATEGORY_ORDER.indexOf(a) + 1 || 99) - (CATEGORY_ORDER.indexOf(b) + 1 || 99)
+      ),
+    [dishes]
+  );
+
+  // Based on the first load only, so live updates don't restart the placeholder animation.
   const placeholders = useMemo(() => {
-    const names = dishes.slice(0, 5).map((d) => `Search "${d.name.toLowerCase()}"…`);
+    const names = initialDishes.slice(0, 5).map((d) => `Search "${d.name.toLowerCase()}"…`);
     return names.length ? names : ["Search the menu…"];
-  }, [dishes]);
+  }, [initialDishes]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -98,6 +120,29 @@ export function MenuBrowser({ dishes, categories, initialCategory = "All" }) {
       ) : (
         <ExpandableDishGrid dishes={visible} />
       )}
+
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+        <AnimatePresence>
+          {notice && (
+            <motion.div
+              key={notice.id}
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10 }}
+              className={cn(
+                "flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold shadow-xl",
+                NOTICE_STYLE[notice.tone]
+              )}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
+              </span>
+              Live: {notice.text}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </>
   );
 }

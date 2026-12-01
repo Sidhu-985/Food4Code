@@ -86,6 +86,17 @@ export function ExpandableDishGrid({ dishes }) {
                 <div className="mt-6">
                   <QuantityControl dish={active} large />
                 </div>
+                {active.image_credit && (
+                  <p className="mt-4 text-[11px] leading-snug text-ink/40">
+                    {active.image_credit_url ? (
+                      <a href={active.image_credit_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                        {active.image_credit}
+                      </a>
+                    ) : (
+                      active.image_credit
+                    )}
+                  </p>
+                )}
               </div>
             </motion.div>
           </div>

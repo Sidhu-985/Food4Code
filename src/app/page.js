@@ -4,6 +4,8 @@ import { Hero } from "@/components/home/Hero";
 import { DishMarquee } from "@/components/home/DishMarquee";
 import { CategoryBento } from "@/components/home/CategoryBento";
 import { CATEGORY_ORDER } from "@/lib/categories";
+import { listRestaurants } from "@/lib/restaurants";
+import { RestaurantGrid } from "@/components/restaurants/RestaurantGrid";
 
 export const dynamic = "force-dynamic";
 
@@ -30,30 +32,34 @@ const steps = [
 
 export default async function Home() {
   let dishes = [];
+  let restaurants = [];
   let activeOrder = null;
   let session = { user: null, profile: null };
 
   try {
     session = await getSession();
     const { supabase, user } = session;
-    const [{ data: menu }, active] = await Promise.all([
+    const [{ data: menu }, list, active] = await Promise.all([
       supabase
         .from("menu_items")
-        .select("id, name, description, price, category, image_url, is_veg")
+        .select("id, name, description, price, category, image_url, is_veg, restaurants!inner(slug)")
         .eq("available", true)
+        .eq("restaurants.slug", "coconut")
         .order("id"),
+      listRestaurants(supabase),
       user
         ? supabase
             .from("orders")
             .select("id, status")
             .eq("user_id", user.id)
-            .in("status", ["pending", "preparing", "ready"])
+            .in("status", ["awaiting_payment", "pending", "preparing", "ready"])
             .order("created_at", { ascending: false })
             .limit(1)
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
     dishes = menu ?? [];
+    restaurants = list.filter((r) => r.slug !== "coconut");
     activeOrder = active.data;
   } catch {
     // Database not configured yet: the page still renders.
@@ -80,6 +86,20 @@ export default async function Home() {
             </Link>
           </div>
           <DishMarquee dishes={dishes.slice(0, 12)} />
+        </section>
+      )}
+
+      {restaurants.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pt-16">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">
+              More kitchens on <span className="text-berry">Coconut</span>
+            </h2>
+            <Link href="/restaurants" className="shrink-0 text-sm font-semibold text-coral hover:underline">
+              All restaurants →
+            </Link>
+          </div>
+          <RestaurantGrid restaurants={restaurants.slice(0, 3)} compact />
         </section>
       )}
 
@@ -131,6 +151,7 @@ export default async function Home() {
             <Link href={user ? "/orders" : "/signup"} className="hover:text-mango">
               {user ? "My orders" : "Sign up"}
             </Link>
+            <Link href="/credits" className="hover:text-mango">Photo credits</Link>
             <span>Pay at the counter on pickup</span>
           </div>
         </div>
