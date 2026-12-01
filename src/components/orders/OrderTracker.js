@@ -77,7 +77,7 @@ export function OrderTracker({ initialOrder, justPlaced }) {
               <li key={s} className="flex flex-col items-center gap-2 text-center">
                 <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
                   <motion.div
-                    className="absolute inset-y-0 left-0 rounded-full bg-coral"
+                    className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-mango to-coral"
                     initial={false}
                     animate={{ width: done ? "100%" : "0%" }}
                     transition={{ duration: 0.6, ease: "easeOut" }}

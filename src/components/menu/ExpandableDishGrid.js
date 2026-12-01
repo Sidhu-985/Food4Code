@@ -8,6 +8,7 @@ import { useOutsideClick } from "@/components/ui/animated-modal";
 import { useCart } from "@/components/cart/CartProvider";
 import { DishImage, VegMark } from "@/components/menu/DishImage";
 import { formatPrice } from "@/lib/format";
+import { CategoryChip } from "@/components/menu/CategoryChip";
 
 export function ExpandableDishGrid({ dishes }) {
   const [active, setActive] = useState(null);
@@ -68,7 +69,7 @@ export function ExpandableDishGrid({ dishes }) {
                       <VegMark isVeg={active.is_veg} />
                       {active.name}
                     </motion.h3>
-                    <p className="mt-1 text-sm text-ink/50">{active.category}</p>
+                    <CategoryChip category={active.category} className="mt-2" />
                   </div>
                   <motion.span layoutId={`price-${active.id}-${id}`} className="text-xl font-bold">
                     {formatPrice(active.price)}
@@ -122,7 +123,8 @@ export function ExpandableDishGrid({ dishes }) {
                   {formatPrice(dish.price)}
                 </motion.span>
               </div>
-              <p className="mt-1 line-clamp-2 flex-1 text-sm text-ink/60">{dish.description}</p>
+              <CategoryChip category={dish.category} className="mt-2 w-fit" />
+              <p className="mt-2 line-clamp-2 flex-1 text-sm text-ink/60">{dish.description}</p>
               <div className="mt-4">
                 <QuantityControl dish={dish} />
               </div>

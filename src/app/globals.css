@@ -71,5 +71,10 @@
   }
   body {
     @apply bg-cream text-ink;
+    background-image:
+      radial-gradient(40rem 30rem at 100% 0%, rgb(255 182 39 / 0.14), transparent 70%),
+      radial-gradient(36rem 28rem at 0% 35%, rgb(20 149 138 / 0.08), transparent 70%),
+      radial-gradient(40rem 30rem at 100% 85%, rgb(217 64 122 / 0.08), transparent 70%);
+    background-attachment: fixed;
   }
 }

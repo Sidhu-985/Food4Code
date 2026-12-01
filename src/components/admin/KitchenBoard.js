@@ -7,9 +7,9 @@ import { formatPrice, formatTime, ORDER_SELECT } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const COLUMNS = [
-  { status: "pending", title: "New", accent: "bg-amber-400" },
-  { status: "preparing", title: "Preparing", accent: "bg-blue-500" },
-  { status: "ready", title: "Ready for pickup", accent: "bg-emerald-500" },
+  { status: "pending", title: "New", accent: "bg-amber-400", bg: "bg-amber-50 ring-amber-200/60" },
+  { status: "preparing", title: "Preparing", accent: "bg-blue-500", bg: "bg-blue-50 ring-blue-200/60" },
+  { status: "ready", title: "Ready for pickup", accent: "bg-emerald-500", bg: "bg-emerald-50 ring-emerald-200/60" },
 ];
 
 const NEXT_ACTION = {
@@ -101,8 +101,8 @@ export function KitchenBoard({ initialOrders, loadError }) {
             {live ? "Live: new orders appear automatically" : "Connecting…"}
           </p>
         </div>
-        <div className="rounded-2xl bg-white px-4 py-2 text-right ring-1 ring-ink/5">
-          <p className="text-xs text-ink/50">Completed in the last 24h</p>
+        <div className="rounded-2xl bg-gradient-to-br from-lagoon to-emerald-600 px-4 py-2 text-right text-white shadow-lg shadow-lagoon/20">
+          <p className="text-xs text-white/80">Completed in the last 24h</p>
           <p className="font-display text-xl font-bold">{formatPrice(revenue)}</p>
         </div>
       </div>
@@ -117,7 +117,7 @@ export function KitchenBoard({ initialOrders, loadError }) {
         {COLUMNS.map((col) => {
           const list = orders.filter((o) => o.status === col.status);
           return (
-            <section key={col.status} className="rounded-3xl bg-ink/[0.03] p-3">
+            <section key={col.status} className={cn("rounded-3xl p-3 ring-1", col.bg)}>
               <h2 className="flex items-center gap-2 px-2 py-1 font-semibold">
                 <span className={cn("h-2.5 w-2.5 rounded-full", col.accent)} />
                 {col.title}

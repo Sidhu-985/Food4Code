@@ -1,13 +1,5 @@
 import { cn } from "@/lib/utils";
-
-const CATEGORY_STYLE = {
-  Breakfast: { emoji: "🥞", bg: "from-amber-200 to-orange-300" },
-  Meals: { emoji: "🍛", bg: "from-orange-200 to-red-300" },
-  Snacks: { emoji: "🥟", bg: "from-yellow-200 to-amber-300" },
-  Drinks: { emoji: "🥤", bg: "from-lime-200 to-emerald-300" },
-  Desserts: { emoji: "🍨", bg: "from-pink-200 to-rose-300" },
-};
-const FALLBACK = { emoji: "🍽️", bg: "from-stone-200 to-stone-300" };
+import { styleFor } from "@/lib/categories";
 
 // Dish photo, or a warm category-coloured tile when no photo has been uploaded.
 export function DishImage({ dish, className, emojiClassName }) {
@@ -22,12 +14,12 @@ export function DishImage({ dish, className, emojiClassName }) {
       />
     );
   }
-  const style = CATEGORY_STYLE[dish.category] ?? FALLBACK;
+  const style = styleFor(dish.category);
   return (
     <div
       role="img"
       aria-label={dish.name}
-      className={cn("grid h-full w-full place-items-center bg-gradient-to-br", style.bg, className)}
+      className={cn("grid h-full w-full place-items-center bg-gradient-to-br", style.tile, className)}
     >
       <span className={cn("text-5xl drop-shadow-sm", emojiClassName)} aria-hidden>
         {style.emoji}

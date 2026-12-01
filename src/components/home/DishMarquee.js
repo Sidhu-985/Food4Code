@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DishImage, VegMark } from "@/components/menu/DishImage";
 import { formatPrice } from "@/lib/format";
+import { CategoryChip } from "@/components/menu/CategoryChip";
 
 // Infinite scrolling strip of dishes (the list is rendered twice for a seamless loop).
 export function DishMarquee({ dishes }) {
@@ -27,7 +28,7 @@ export function DishMarquee({ dishes }) {
                   <span className="truncate font-semibold">{dish.name}</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-sm">
-                  <span className="text-ink/50">{dish.category}</span>
+                  <CategoryChip category={dish.category} />
                   <span className="font-semibold">{formatPrice(dish.price)}</span>
                 </div>
               </div>
