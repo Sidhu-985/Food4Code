@@ -54,15 +54,39 @@ async function postJson(url, body, timeoutMs = 20000) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// mode: "razorpay" (real payments) | "demo" (labelled simulation, no money moves).
 // step: idle | creating | checkout | verifying | success | failed | cancelled
-export function useRazorpay() {
+export function usePayment(mode = "razorpay") {
   const [step, setStep] = useState("idle");
   const [message, setMessage] = useState("");
+  // Demo mode renders its own checkout sheet; this holds the callback it answers with.
+  const [demo, setDemo] = useState(null);
   const busy = useRef(false);
 
   const reset = useCallback(() => {
     setStep("idle");
     setMessage("");
+  }, []);
+
+  const payDemo = useCallback(async (orderId) => {
+    await sleep(800);
+    const choice = await new Promise((resolve) => {
+      setDemo({ resolve });
+      setStep("checkout");
+    });
+    setDemo(null);
+    if (choice === "cancel") {
+      setStep("cancelled");
+      return "cancelled";
+    }
+    setStep("verifying");
+    const started = Date.now();
+    await postJson("/api/payments/demo/pay", { orderId, outcome: choice });
+    await sleep(Math.max(0, 1400 - (Date.now() - started))); // let the animation breathe
+    setStep("success");
+    return "paid";
   }, []);
 
   // Resolves to "paid" | "cancelled" | "failed". Never throws.
@@ -72,6 +96,7 @@ export function useRazorpay() {
     setMessage("");
     setStep("creating");
     try {
+      if (mode === "demo") return await payDemo(orderId);
       const [, session] = await Promise.all([loadCheckout(), postJson("/api/payments/razorpay/order", { orderId })]);
 
       const outcome = await new Promise((resolve) => {
@@ -122,7 +147,7 @@ export function useRazorpay() {
     } finally {
       busy.current = false;
     }
-  }, []);
+  }, [mode, payDemo]);
 
-  return { step, message, pay, reset };
+  return { step, message, pay, reset, demo, mode };
 }

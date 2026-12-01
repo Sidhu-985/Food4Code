@@ -17,7 +17,7 @@ export const formatTime = (iso) =>
 
 // Columns the kitchen board needs for each order (customer name comes via profiles).
 export const ORDER_SELECT =
-  "id, status, total, note, created_at, user_id, payment_method, payment_status, order_items(id, name, quantity), profiles(full_name), restaurants(name, emoji, accent)";
+  "id, status, total, note, created_at, user_id, payment_method, payment_status, payment_provider, order_items(id, name, quantity), profiles(full_name), restaurants(name, emoji, accent)";
 
 export const ORDER_STATUSES = ["awaiting_payment", "pending", "preparing", "ready", "completed", "cancelled"];
 

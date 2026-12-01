@@ -176,7 +176,14 @@ export function KitchenBoard({ initialOrders, loadError }) {
                       )}
                       <p className="flex items-center gap-2 text-sm text-ink/60">
                         {o.profiles?.full_name}
-                        {o.payment_status === "paid" ? (
+                        {o.payment_status === "paid" && o.payment_provider === "demo" ? (
+                          <span
+                            className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700"
+                            title="Simulated payment in demo mode. No money was received."
+                          >
+                            DEMO PAID
+                          </span>
+                        ) : o.payment_status === "paid" ? (
                           <span className="rounded-full bg-leaf/10 px-2 py-0.5 text-[10px] font-bold text-leaf">PAID</span>
                         ) : (
                           <span className="rounded-full bg-mango/20 px-2 py-0.5 text-[10px] font-bold text-amber-800">

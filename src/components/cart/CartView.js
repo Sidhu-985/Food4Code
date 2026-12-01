@@ -9,18 +9,20 @@ import { useCart } from "@/components/cart/CartProvider";
 import { DishImage, VegMark } from "@/components/menu/DishImage";
 import { Button as StatefulButton } from "@/components/ui/stateful-button";
 import { createClient, syncRealtimeAuth } from "@/lib/supabase/client";
-import { useRazorpay } from "@/components/payments/useRazorpay";
+import { usePayment } from "@/components/payments/usePayment";
 import { PaymentOverlay } from "@/components/payments/PaymentOverlay";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 
-export function CartView({ signedIn, onlinePayments }) {
+export function CartView({ signedIn, paymentMode = "none" }) {
+  const onlinePayments = paymentMode !== "none";
   const { items, restaurant, total, setQuantity, clear, loaded, sync, hasUnavailable } = useCart();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [method, setMethod] = useState(onlinePayments ? "online" : "counter");
   const [placedOrderId, setPlacedOrderId] = useState(null);
-  const payment = useRazorpay();
+  const [paidAmount, setPaidAmount] = useState("");
+  const payment = usePayment(paymentMode);
   const router = useRouter();
   const idsKey = items.map((i) => i.id).sort((a, b) => a - b).join(",");
 
@@ -80,6 +82,9 @@ export function CartView({ signedIn, onlinePayments }) {
         <PaymentOverlay
           step={payment.step}
           message={payment.message}
+          amountLabel={paidAmount}
+          demo={payment.demo}
+          mode={paymentMode}
           onRetry={retryPayment}
           onCounter={payAtCounter}
           onClose={() => goToOrder()}
@@ -136,6 +141,7 @@ export function CartView({ signedIn, onlinePayments }) {
 
     if (method === "online") {
       setPlacedOrderId(orderId);
+      setPaidAmount(formatPrice(total));
       clear();
       const result = await payment.pay(orderId);
       if (result === "paid") setTimeout(() => goToOrder(orderId, "paid"), 1600);
@@ -255,9 +261,13 @@ export function CartView({ signedIn, onlinePayments }) {
               <PayOption
                 checked={method === "online"}
                 onChange={() => setMethod("online")}
-                title="Pay now"
-                subtitle="UPI, cards, netbanking (Razorpay)"
-                badge="Faster pickup"
+                title={paymentMode === "demo" ? "Pay now (demo)" : "Pay now"}
+                subtitle={
+                  paymentMode === "demo"
+                    ? "Simulated payment for showcasing. No real money moves."
+                    : "UPI, cards, netbanking (Razorpay)"
+                }
+                badge={paymentMode === "demo" ? "Demo" : "Faster pickup"}
               />
             )}
             <PayOption

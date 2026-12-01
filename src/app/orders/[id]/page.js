@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/supabase/server";
-import { razorpayEnabled } from "@/lib/razorpay";
+import { paymentMode } from "@/lib/razorpay";
 import { OrderTracker } from "@/components/orders/OrderTracker";
 
 export const metadata = { title: "Order status" };
@@ -18,7 +18,7 @@ export default async function OrderPage({ params, searchParams }) {
   const { data: order } = await supabase
     .from("orders")
     .select(
-      "id, status, total, note, created_at, payment_method, payment_status, order_items(id, name, price, quantity), restaurants(name, emoji, accent)"
+      "id, status, total, note, created_at, payment_method, payment_status, payment_provider, order_items(id, name, price, quantity), restaurants(name, emoji, accent)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -30,7 +30,7 @@ export default async function OrderPage({ params, searchParams }) {
         initialOrder={order}
         justPlaced={placed === "1"}
         justPaid={paid === "1"}
-        onlinePayments={razorpayEnabled()}
+        paymentMode={paymentMode()}
       />
     </div>
   );
