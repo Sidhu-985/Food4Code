@@ -7,17 +7,18 @@ import { IconCheck, IconCreditCard } from "@tabler/icons-react";
 import { createClient, syncRealtimeAuth } from "@/lib/supabase/client";
 import { formatPrice, formatTime, STATUS_LABELS } from "@/lib/format";
 import { StatusBadge } from "@/components/orders/StatusBadge";
-import { useRazorpay } from "@/components/payments/useRazorpay";
+import { usePayment } from "@/components/payments/usePayment";
 import { PaymentOverlay } from "@/components/payments/PaymentOverlay";
 import { cn } from "@/lib/utils";
 
 const STEPS = ["pending", "preparing", "ready", "completed"];
 
-export function OrderTracker({ initialOrder, justPlaced, justPaid, onlinePayments }) {
+export function OrderTracker({ initialOrder, justPlaced, justPaid, paymentMode = "none" }) {
+  const onlinePayments = paymentMode !== "none";
   const [order, setOrder] = useState(initialOrder);
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const payment = useRazorpay();
+  const payment = usePayment(paymentMode);
 
   useEffect(() => {
     const supabase = createClient();
@@ -53,7 +54,12 @@ export function OrderTracker({ initialOrder, justPlaced, justPaid, onlinePayment
     setActionError("");
     const result = await payment.pay(order.id);
     if (result === "paid") {
-      setOrder((o) => ({ ...o, payment_status: "paid", status: "pending" }));
+      setOrder((o) => ({
+        ...o,
+        payment_status: "paid",
+        status: "pending",
+        payment_provider: paymentMode === "demo" ? "demo" : "razorpay",
+      }));
       setTimeout(payment.reset, 1800);
     }
   }
@@ -117,7 +123,7 @@ export function OrderTracker({ initialOrder, justPlaced, justPaid, onlinePayment
                 disabled={busy}
                 className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-ink shadow hover:scale-[1.02] disabled:opacity-60"
               >
-                Pay {formatPrice(order.total)} now
+                Pay {formatPrice(order.total)} now{paymentMode === "demo" ? " (demo)" : ""}
               </button>
             )}
             <button
@@ -186,7 +192,13 @@ export function OrderTracker({ initialOrder, justPlaced, justPaid, onlinePayment
           <span className="text-ink/60">
             Total{" "}
             {paid ? (
-              <span className="ml-1 rounded-full bg-leaf/10 px-2 py-0.5 text-xs font-bold text-leaf">Paid online ✓</span>
+              order.payment_provider === "demo" ? (
+                <span className="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700">
+                  Paid (demo, no real money)
+                </span>
+              ) : (
+                <span className="ml-1 rounded-full bg-leaf/10 px-2 py-0.5 text-xs font-bold text-leaf">Paid online ✓</span>
+              )
             ) : (
               <span className="text-sm">(pay at counter)</span>
             )}
@@ -220,6 +232,8 @@ export function OrderTracker({ initialOrder, justPlaced, justPaid, onlinePayment
         step={payment.step}
         message={payment.message}
         amountLabel={formatPrice(order.total)}
+        demo={payment.demo}
+        mode={paymentMode}
         onRetry={payNow}
         onCounter={async () => {
           payment.reset();

@@ -7,6 +7,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const razorpayEnabled = () =>
   Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 
+// "razorpay" when real keys are set; otherwise "demo" if DEMO_PAYMENTS=1 (a clearly-labelled
+// simulation for showcasing, no money moves); otherwise "none" (pay at the counter only).
+export function paymentMode() {
+  if (razorpayEnabled()) return "razorpay";
+  if (process.env.DEMO_PAYMENTS === "1") return "demo";
+  return "none";
+}
+
 const authHeader = () =>
   "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
 
@@ -52,6 +60,7 @@ export async function markOrderPaid(admin, { orderId, razorpayOrderId, razorpayP
     .from("orders")
     .update({
       payment_status: "paid",
+      payment_provider: "razorpay",
       razorpay_payment_id: razorpayPaymentId,
       paid_at: new Date().toISOString(),
       status: "pending",

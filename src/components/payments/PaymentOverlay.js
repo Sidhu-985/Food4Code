@@ -2,10 +2,11 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { IconCheck, IconLock, IconX } from "@tabler/icons-react";
+import { DemoCheckout } from "@/components/payments/DemoCheckout";
 
 const STEPS = [
   { key: "creating", label: "Setting up a secure payment" },
-  { key: "checkout", label: "Waiting for you in Razorpay" },
+  { key: "checkout", label: "Waiting for you to pay" },
   { key: "verifying", label: "Confirming with the bank" },
 ];
 
@@ -13,12 +14,15 @@ const VISIBLE = new Set(["creating", "verifying", "success", "failed", "cancelle
 
 // Full-screen, animated progress for online payments. Razorpay's own window covers
 // the "checkout" step, so this overlay steps aside while it's open.
-export function PaymentOverlay({ step, message, amountLabel, onRetry, onCounter, onClose }) {
+export function PaymentOverlay({ step, message, amountLabel, onRetry, onCounter, onClose, demo = null, mode = "razorpay" }) {
+  const isDemo = mode === "demo";
+  // Real Razorpay draws its own window during "checkout"; demo mode draws ours.
+  const showDemoCheckout = step === "checkout" && demo;
   const index = STEPS.findIndex((s) => s.key === step);
 
   return (
     <AnimatePresence>
-      {VISIBLE.has(step) && (
+      {(VISIBLE.has(step) || showDemoCheckout) && (
         <motion.div
           className="fixed inset-0 z-[70] grid place-items-center bg-ink/50 p-4 backdrop-blur-md"
           initial={{ opacity: 0 }}
@@ -37,8 +41,10 @@ export function PaymentOverlay({ step, message, amountLabel, onRetry, onCounter,
           >
             <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-mango via-coral to-berry" />
 
-            {step === "success" ? (
-              <SuccessBurst amountLabel={amountLabel} />
+            {showDemoCheckout ? (
+              <DemoCheckout amountLabel={amountLabel} onChoose={(choice) => demo.resolve(choice)} />
+            ) : step === "success" ? (
+              <SuccessBurst amountLabel={amountLabel} demo={isDemo} />
             ) : step === "failed" || step === "cancelled" ? (
               <Problem step={step} message={message} onRetry={onRetry} onCounter={onCounter} onClose={onClose} />
             ) : (
@@ -81,7 +87,10 @@ export function PaymentOverlay({ step, message, amountLabel, onRetry, onCounter,
             )}
 
             <p className="mt-6 flex items-center justify-center gap-1 text-[11px] text-ink/40">
-              <IconLock size={12} /> Secured by Razorpay. Coconut never sees your card or UPI PIN.
+              <IconLock size={12} />{" "}
+              {isDemo
+                ? "Demo mode: simulated payment, no money moves."
+                : "Secured by Razorpay. Coconut never sees your card or UPI PIN."}
             </p>
           </motion.div>
         </motion.div>
@@ -124,7 +133,7 @@ function SlowHint() {
   );
 }
 
-function SuccessBurst({ amountLabel }) {
+function SuccessBurst({ amountLabel, demo }) {
   const dots = Array.from({ length: 12 });
   const colors = ["#FFB627", "#F2542D", "#D9407A", "#14958A", "#2F7D4F"];
   return (
@@ -165,8 +174,12 @@ function SuccessBurst({ amountLabel }) {
           </motion.svg>
         </motion.div>
       </div>
-      <p className="mt-5 font-display text-2xl font-bold">Payment successful</p>
-      {amountLabel && <p className="mt-1 text-sm text-ink/60">{amountLabel} paid</p>}
+      <p className="mt-5 font-display text-2xl font-bold">{demo ? "Demo payment successful" : "Payment successful"}</p>
+      {amountLabel && (
+        <p className="mt-1 text-sm text-ink/60">
+          {amountLabel} {demo ? "paid (simulated, no real money)" : "paid"}
+        </p>
+      )}
       <p className="mt-2 text-sm text-ink/60">Sending your order to the kitchen…</p>
     </div>
   );

@@ -68,9 +68,11 @@ Open http://localhost:3000. The menu is seeded from `supabase/seed.sql`. To make
 
 3. Deploy, then visit `/admin/signup` once to create the first kitchen account.
 
-### 3. Razorpay (optional, for "Pay now")
+### 3. Payments
 
-Without these, the app simply offers pay-at-counter.
+**No Razorpay account yet?** Set `DEMO_PAYMENTS=1` in Vercel. Customers then get a **"Pay now (demo)"** option that plays the full payment flow (UPI/card/netbanking screen, processing, success, or a simulated decline) without any real gateway. It's labelled "Demo mode, no real money" everywhere, never asks for real card or UPI details, and the kitchen sees **DEMO PAID**. Demo mode switches itself off once Razorpay keys are set.
+
+**Real payments with Razorpay** (needs a PAN for signup). Without keys and without demo mode, the app simply offers pay-at-counter.
 
 1. Sign up at [razorpay.com](https://razorpay.com) and switch the dashboard to **Test Mode** (no KYC needed for test payments).
 2. **Account & Settings → API Keys → Generate Test Key.** Add to Vercel: `RAZORPAY_KEY_ID` (`rzp_test_…`) and `RAZORPAY_KEY_SECRET`.
