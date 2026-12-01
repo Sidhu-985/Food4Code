@@ -147,7 +147,7 @@ export function ExpandableDishGrid({ dishes }) {
   );
 }
 
-function QuantityControl({ dish, large }) {
+export function QuantityControl({ dish, large }) {
   const { quantityOf, add, setQuantity } = useCart();
   const qty = quantityOf(dish.id);
   const size = large ? "h-12 text-base" : "h-10 text-sm";
