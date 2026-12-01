@@ -11,7 +11,7 @@ export default async function MenuPage({ searchParams }) {
   const supabase = await createClient();
   const { data: dishes, error } = await supabase
     .from("menu_items")
-    .select("id, name, description, price, category, image_url, is_veg")
+    .select("id, name, description, price, category, image_url, image_credit, image_credit_url, is_veg")
     .eq("available", true)
     .order("id");
 
@@ -30,7 +30,6 @@ export default async function MenuPage({ searchParams }) {
         ) : (
           <MenuBrowser
             dishes={dishes ?? []}
-            categories={categories}
             initialCategory={categories.includes(category) ? category : "All"}
           />
         )}

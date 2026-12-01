@@ -131,6 +131,7 @@ export default async function Home() {
             <Link href={user ? "/orders" : "/signup"} className="hover:text-mango">
               {user ? "My orders" : "Sign up"}
             </Link>
+            <Link href="/credits" className="hover:text-mango">Photo credits</Link>
             <span>Pay at the counter on pickup</span>
           </div>
         </div>

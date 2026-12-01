@@ -205,12 +205,14 @@ function DishForm({ initial, onSaved }) {
         is_veg: form.is_veg,
         available: form.available,
         image_url,
+        // Credits belong to the stock photo; drop them when it is replaced or removed.
+        ...(file || !image_url ? { image_credit: null, image_credit_url: null } : {}),
       };
       const query = isNew
         ? supabase.from("menu_items").insert(row)
         : supabase.from("menu_items").update(row).eq("id", initial.id);
       const { data, error: saveErr } = await query
-        .select("id, name, description, price, category, image_url, is_veg, available")
+        .select("id, name, description, price, category, image_url, image_credit, image_credit_url, is_veg, available")
         .single();
       if (saveErr) throw saveErr;
 

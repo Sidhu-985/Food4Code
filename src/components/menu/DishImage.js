@@ -1,15 +1,22 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { styleFor } from "@/lib/categories";
 
-// Dish photo, or a warm category-coloured tile when no photo has been uploaded.
+// Dish photo, or a warm category-coloured tile when there's no photo or it fails to load.
 export function DishImage({ dish, className, emojiClassName }) {
-  if (dish.image_url) {
+  const [failedUrl, setFailedUrl] = useState(null);
+  if (dish.image_url && failedUrl !== dish.image_url) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={dish.image_url}
         alt={dish.name}
         loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailedUrl(dish.image_url)}
         className={cn("h-full w-full object-cover", className)}
       />
     );

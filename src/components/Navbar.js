@@ -16,6 +16,7 @@ export function Navbar({ user, isAdmin }) {
 
   const links = [
     { href: "/menu", label: "Menu" },
+    { href: "/nearby", label: "Nearby" },
     ...(user ? [{ href: "/orders", label: "My orders" }] : []),
     ...(isAdmin
       ? [

@@ -61,19 +61,46 @@ export function CartProvider({ children }) {
 
   const clear = useCallback(() => setItems({}), []);
 
+  // Apply the latest menu rows: new prices/names, and flag dishes that are gone or sold out.
+  const sync = useCallback((rows) => {
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    setItems((prev) => {
+      const next = {};
+      for (const [id, item] of Object.entries(prev)) {
+        const row = byId.get(Number(id));
+        next[id] =
+          row && row.available
+            ? {
+                ...item,
+                name: row.name,
+                price: Number(row.price),
+                image_url: row.image_url,
+                is_veg: row.is_veg,
+                category: row.category,
+                unavailable: false,
+              }
+            : { ...item, unavailable: true };
+      }
+      return next;
+    });
+  }, []);
+
   const value = useMemo(() => {
     const list = Object.values(items);
+    const orderable = list.filter((i) => !i.unavailable);
     return {
       items: list,
       count: list.reduce((n, i) => n + i.quantity, 0),
-      total: list.reduce((n, i) => n + i.quantity * i.price, 0),
+      total: orderable.reduce((n, i) => n + i.quantity * i.price, 0),
+      hasUnavailable: orderable.length !== list.length,
+      sync,
       quantityOf: (id) => items[id]?.quantity ?? 0,
       add,
       setQuantity,
       clear,
       loaded,
     };
-  }, [items, add, setQuantity, clear, loaded]);
+  }, [items, add, setQuantity, clear, sync, loaded]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
