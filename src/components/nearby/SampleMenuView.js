@@ -15,6 +15,7 @@ import {
 import { DishImage, VegMark } from "@/components/menu/DishImage";
 import { CategoryChip } from "@/components/menu/CategoryChip";
 import { RestaurantGrid } from "@/components/restaurants/RestaurantGrid";
+import { SampleDishGrid } from "@/components/nearby/SampleDishGrid";
 import { KINDS, directionsUrl, lookupPlace } from "@/lib/osm";
 import { POOL_LABELS, buildSampleMenu, poolsFor } from "@/lib/sampleMenus";
 
@@ -32,7 +33,7 @@ const PARTNER_FOR_POOL = {
   street: "coconut",
 };
 
-export function SampleMenuView({ type, id, partners }) {
+export function SampleMenuView({ type, id, partners, orderable = [] }) {
   const [place, setPlace] = useState(null);
   const [error, setError] = useState("");
 
@@ -48,11 +49,15 @@ export function SampleMenuView({ type, id, partners }) {
 
   const menu = useMemo(() => (place ? buildSampleMenu(place) : []), [place]);
   const pools = useMemo(() => (place ? poolsFor(place) : []), [place]);
+  const preferredSlugs = useMemo(
+    () => [...new Set(pools.map((p) => PARTNER_FOR_POOL[p]).filter(Boolean))],
+    [pools]
+  );
   const suggestions = useMemo(() => {
-    const slugs = [...new Set(pools.map((p) => PARTNER_FOR_POOL[p]).filter(Boolean))];
+    const slugs = preferredSlugs;
     const picked = slugs.map((s) => partners.find((r) => r.slug === s)).filter(Boolean);
     return picked.length ? picked : partners.slice(0, 3);
-  }, [pools, partners]);
+  }, [preferredSlugs, partners]);
 
   if (error) {
     return (
@@ -166,35 +171,15 @@ export function SampleMenuView({ type, id, partners }) {
       <h2 className="mt-10 font-display text-2xl font-bold">
         Typical dishes <span className="text-base font-medium text-ink/40">(sample)</span>
       </h2>
-      <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {menu.map((d, i) => (
-          <motion.li
-            key={d.id}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: Math.min(i * 0.04, 0.3) }}
-            className="overflow-hidden rounded-3xl bg-white ring-1 ring-ink/5"
-          >
-            <div className="relative h-40">
-              <DishImage dish={d} />
-              <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink/70 backdrop-blur">
-                Sample
-              </span>
-            </div>
-            <div className="p-4">
-              <div className="flex items-start justify-between gap-3">
-                <p className="flex items-center gap-2 font-semibold">
-                  <VegMark isVeg={d.is_veg} /> {d.name}
-                </p>
-                <span className="shrink-0 text-sm font-semibold text-ink/70" title="Estimated price range">
-                  ≈ ₹{d.priceLow}–{d.priceHigh}
-                </span>
-              </div>
-              <CategoryChip category={d.category} className="mt-2" />
-            </div>
-          </motion.li>
-        ))}
-      </ul>
+      <p className="mt-1 text-sm text-ink/60">
+        Tap a dish to see it up close. Where a Coconut kitchen makes the same dish, you can order it from them.
+      </p>
+      <SampleDishGrid
+        placeName={place.name}
+        dishes={menu}
+        orderable={orderable}
+        preferredSlugs={preferredSlugs}
+      />
 
       {suggestions.length > 0 && (
         <section className="mt-14">
