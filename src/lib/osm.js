@@ -52,7 +52,7 @@ export function formatDistance(m) {
 
 const titleCase = (s) => s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-function toPlace(el, origin) {
+export function toPlace(el, origin) {
   const t = el.tags || {};
   const lat = el.lat ?? el.center?.lat;
   const lon = el.lon ?? el.center?.lon;
@@ -83,7 +83,7 @@ function toPlace(el, origin) {
     kind,
     lat,
     lon,
-    distance: distanceMeters(origin, { lat, lon }),
+    distance: origin ? distanceMeters(origin, { lat, lon }) : 0,
     cuisines,
     veg: t["diet:vegetarian"] === "only" ? "only" : t["diet:vegetarian"] === "yes" ? "yes" : null,
     hours: t.opening_hours || "",
@@ -234,3 +234,46 @@ export async function geocode(text) {
 
 export const directionsUrl = (p) =>
   `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+
+// One place by its OpenStreetMap id ("node/123"): first from this tab's Nearby results,
+// otherwise from Nominatim's lookup endpoint (one request).
+export async function lookupPlace(type, id) {
+  const key = `${type}/${id}`;
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (!k?.startsWith(CACHE_PREFIX) || k.includes("geo:")) continue;
+      const hit = JSON.parse(sessionStorage.getItem(k) || "null")?.data?.find?.((p) => p.id === key);
+      if (hit) return hit;
+    }
+  } catch {
+    // Fall through to the network.
+  }
+
+  const letter = { node: "N", way: "W", relation: "R" }[type];
+  if (!letter || !/^\d+$/.test(String(id))) throw new Error("That place link looks broken.");
+  const url = `https://nominatim.openstreetmap.org/lookup?format=jsonv2&extratags=1&addressdetails=1&osm_ids=${letter}${id}`;
+  const res = await fetchWithTimeout(url, { headers: { Accept: "application/json" } }, 15000);
+  if (!res.ok) throw new Error("Couldn't load this place right now. Try again in a moment.");
+  const [r] = await res.json();
+  if (!r) throw new Error("We couldn't find this place on OpenStreetMap.");
+  const a = r.address || {};
+  const place = toPlace(
+    {
+      type,
+      id: Number(id),
+      lat: Number(r.lat),
+      lon: Number(r.lon),
+      tags: {
+        ...(r.extratags || {}),
+        name: r.name,
+        [r.category]: r.type,
+        "addr:street": a.road,
+        "addr:city": a.suburb || a.city || a.town || a.village,
+      },
+    },
+    null
+  );
+  if (!place) throw new Error("This place isn't a restaurant, café or bakery we can show.");
+  return place;
+}

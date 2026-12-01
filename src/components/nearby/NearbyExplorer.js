@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -359,7 +360,13 @@ function PlaceCard({ place: p, selected, onSelect }) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="truncate font-semibold">{p.name}</p>
+          <Link
+            href={`/nearby/${p.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="truncate font-semibold hover:text-coral hover:underline"
+          >
+            {p.name}
+          </Link>
           <span className="shrink-0 text-sm font-semibold" style={{ color: kind.color }}>
             {formatDistance(p.distance)}
           </span>
@@ -389,11 +396,18 @@ function PlaceCard({ place: p, selected, onSelect }) {
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+          <Link
+            href={`/nearby/${p.id}`}
+            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-90"
+            style={{ background: kind.color }}
+          >
+            <IconToolsKitchen2 size={14} /> Menu
+          </Link>
           <a
             href={directionsUrl(p)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1 rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-cream hover:bg-coral"
+            className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-ink/10 hover:bg-cream"
           >
             <IconRoute size={14} /> Directions
           </a>
@@ -402,9 +416,9 @@ function PlaceCard({ place: p, selected, onSelect }) {
               href={p.menuUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="flex items-center gap-1 rounded-full bg-coral px-3 py-1.5 text-xs font-semibold text-white hover:bg-coral/90"
+              className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-coral ring-1 ring-coral/30 hover:bg-coral/5"
             >
-              <IconToolsKitchen2 size={14} /> View menu
+              <IconExternalLink size={14} /> Real menu
             </a>
           )}
           {p.phone && (

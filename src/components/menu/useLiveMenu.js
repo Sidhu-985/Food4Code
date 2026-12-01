@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { createClient, syncRealtimeAuth } from "@/lib/supabase/client";
 import { formatPrice } from "@/lib/format";
 
-const FIELDS = ["id", "name", "description", "price", "category", "image_url", "image_credit", "image_credit_url", "is_veg"];
+const FIELDS = ["id", "restaurant_id", "name", "description", "price", "category", "image_url", "image_credit", "image_credit_url", "is_veg"];
 const pick = (row) => Object.fromEntries(FIELDS.map((k) => [k, row[k]]));
 
 // Keeps the visible menu in step with the kitchen: dishes that sell out disappear,
 // new or returning dishes appear, and price edits show up, without a page refresh.
-export function useLiveMenu(initialDishes) {
+export function useLiveMenu(initialDishes, restaurantId) {
   const [dishes, setDishes] = useState(initialDishes);
   const [notice, setNotice] = useState(null);
   const dishesRef = useRef(dishes);
@@ -58,8 +58,12 @@ export function useLiveMenu(initialDishes) {
     syncRealtimeAuth(supabase).then(() => {
       if (cancelled) return;
       channel = supabase
-        .channel("live-menu")
-        .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, onChange)
+        .channel(`live-menu-${restaurantId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "menu_items", filter: `restaurant_id=eq.${restaurantId}` },
+          onChange
+        )
         .subscribe();
     });
 
@@ -68,7 +72,7 @@ export function useLiveMenu(initialDishes) {
       clearTimeout(timer);
       if (channel) supabase.removeChannel(channel);
     };
-  }, []);
+  }, [restaurantId]);
 
   return { dishes, notice };
 }

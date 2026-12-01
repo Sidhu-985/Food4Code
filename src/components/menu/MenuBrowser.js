@@ -14,8 +14,13 @@ const NOTICE_STYLE = {
   info: "bg-coral text-white",
 };
 
-export function MenuBrowser({ dishes: initialDishes, initialCategory = "All" }) {
-  const { dishes, notice } = useLiveMenu(initialDishes);
+export function MenuBrowser({ dishes: initialDishes, restaurant, initialCategory = "All" }) {
+  const { dishes: liveDishes, notice } = useLiveMenu(initialDishes, restaurant.id);
+  // Each dish carries its restaurant so the bag knows where the order goes.
+  const dishes = useMemo(() => {
+    const r = { id: restaurant.id, name: restaurant.name, slug: restaurant.slug, accent: restaurant.accent };
+    return liveDishes.map((d) => ({ ...d, restaurant: r }));
+  }, [liveDishes, restaurant.id, restaurant.name, restaurant.slug, restaurant.accent]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(initialCategory);
   const [vegOnly, setVegOnly] = useState(false);

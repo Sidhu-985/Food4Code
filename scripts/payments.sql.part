@@ -1,0 +1,127 @@
+-- ---------- Orders: restaurant + payment ----------
+alter table public.orders add column restaurant_id bigint references public.restaurants (id);
+update public.orders set restaurant_id = (select id from public.restaurants where slug = 'coconut');
+alter table public.orders alter column restaurant_id set not null;
+
+alter table public.orders
+  add column payment_method text not null default 'counter' check (payment_method in ('counter', 'online')),
+  add column payment_status text not null default 'unpaid' check (payment_status in ('unpaid', 'paid', 'refunded')),
+  add column razorpay_order_id text unique,
+  add column razorpay_payment_id text,
+  add column paid_at timestamptz;
+
+-- 'awaiting_payment': online orders stay off the kitchen board until the payment is verified.
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check
+  check (status in ('awaiting_payment', 'pending', 'preparing', 'ready', 'completed', 'cancelled'));
+
+drop function if exists public.place_order(jsonb, text);
+
+-- Place an order from ONE restaurant. Prices come from the menu table, never the client.
+create or replace function public.place_order(p_items jsonb, p_note text default '', p_payment text default 'counter')
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_order_id bigint;
+  v_total numeric(10, 2);
+  v_count int;
+  v_restaurants int;
+  v_restaurant bigint;
+begin
+  if v_user is null then
+    raise exception 'You must be signed in to order';
+  end if;
+  if p_payment not in ('counter', 'online') then
+    raise exception 'Unknown payment method';
+  end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'Your bag is empty';
+  end if;
+
+  create temporary table _cart on commit drop as
+    select (x ->> 'id')::bigint as id, sum((x ->> 'quantity')::int) as quantity
+      from jsonb_array_elements(p_items) as x
+     group by 1;
+
+  if exists (select 1 from _cart where quantity is null or quantity < 1 or quantity > 50) then
+    raise exception 'Invalid quantity';
+  end if;
+
+  select count(*) into v_count
+    from _cart c join public.menu_items m on m.id = c.id and m.available;
+  if v_count <> (select count(*) from _cart) then
+    raise exception 'Some items are no longer available';
+  end if;
+
+  select count(distinct m.restaurant_id), min(m.restaurant_id), sum(m.price * c.quantity)
+    into v_restaurants, v_restaurant, v_total
+    from _cart c join public.menu_items m on m.id = c.id;
+  if v_restaurants > 1 then
+    raise exception 'A bag can only hold dishes from one restaurant';
+  end if;
+  if not exists (select 1 from public.restaurants where id = v_restaurant and accepts_orders) then
+    raise exception 'This restaurant is not taking orders right now';
+  end if;
+
+  insert into public.orders (user_id, restaurant_id, total, note, payment_method, status)
+  values (v_user, v_restaurant, v_total, left(coalesce(p_note, ''), 500), p_payment,
+          case when p_payment = 'online' then 'awaiting_payment' else 'pending' end)
+  returning id into v_order_id;
+
+  insert into public.order_items (order_id, menu_item_id, name, price, quantity)
+  select v_order_id, m.id, m.name, m.price, c.quantity
+    from _cart c join public.menu_items m on m.id = c.id;
+
+  return v_order_id;
+end;
+$$;
+
+revoke execute on function public.place_order(jsonb, text, text) from public, anon;
+grant execute on function public.place_order(jsonb, text, text) to authenticated;
+
+-- Customers may cancel their own unpaid order before the kitchen starts on it.
+create or replace function public.cancel_order(p_order_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.orders
+     set status = 'cancelled'
+   where id = p_order_id
+     and user_id = auth.uid()
+     and status in ('pending', 'awaiting_payment')
+     and payment_status <> 'paid';
+  if not found then
+    raise exception 'Order cannot be cancelled';
+  end if;
+end;
+$$;
+
+-- If an online payment fails or is abandoned, the customer can pay at the counter instead.
+create or replace function public.switch_to_counter(p_order_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.orders
+     set status = 'pending', payment_method = 'counter'
+   where id = p_order_id
+     and user_id = auth.uid()
+     and status = 'awaiting_payment'
+     and payment_status = 'unpaid';
+  if not found then
+    raise exception 'This order can no longer be switched to pay at the counter';
+  end if;
+end;
+$$;
+
+revoke execute on function public.switch_to_counter(bigint) from public, anon;
+grant execute on function public.switch_to_counter(bigint) to authenticated;

@@ -23,6 +23,7 @@ export function KitchenBoard({ initialOrders, loadError }) {
   const [fresh, setFresh] = useState(() => new Set());
   const [error, setError] = useState(loadError || "");
   const [busy, setBusy] = useState(null);
+  const [kitchen, setKitchen] = useState("All");
   const [live, setLive] = useState(false);
 
   const upsert = useCallback((order) => {
@@ -78,17 +79,26 @@ export function KitchenBoard({ initialOrders, loadError }) {
     setBusy(null);
   }
 
+  const kitchens = useMemo(
+    () => ["All", ...new Set(orders.map((o) => o.restaurants?.name).filter(Boolean))],
+    [orders]
+  );
+  const shown = useMemo(
+    () => (kitchen === "All" ? orders : orders.filter((o) => o.restaurants?.name === kitchen)),
+    [orders, kitchen]
+  );
+
   const done = useMemo(
     () =>
-      orders
+      shown
         .filter((o) => o.status === "completed" || o.status === "cancelled")
         .sort((a, b) => b.id - a.id)
         .slice(0, 20),
-    [orders]
+    [shown]
   );
   const revenue = useMemo(
-    () => orders.filter((o) => o.status === "completed").reduce((n, o) => n + Number(o.total), 0),
-    [orders]
+    () => shown.filter((o) => o.status === "completed").reduce((n, o) => n + Number(o.total), 0),
+    [shown]
   );
 
   return (
@@ -113,9 +123,27 @@ export function KitchenBoard({ initialOrders, loadError }) {
         </p>
       )}
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-3">
+      {kitchens.length > 2 && (
+        <div className="mt-6 flex flex-wrap gap-2">
+          {kitchens.map((k) => (
+            <button
+              key={k}
+              onClick={() => setKitchen(k)}
+              aria-pressed={kitchen === k}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition",
+                kitchen === k ? "bg-ink text-cream ring-ink" : "bg-white text-ink/60 ring-ink/10 hover:text-ink"
+              )}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-5 lg:grid-cols-3">
         {COLUMNS.map((col) => {
-          const list = orders.filter((o) => o.status === col.status);
+          const list = shown.filter((o) => o.status === col.status);
           return (
             <section key={col.status} className={cn("rounded-3xl p-3 ring-1", col.bg)}>
               <h2 className="flex items-center gap-2 px-2 py-1 font-semibold">
@@ -141,7 +169,21 @@ export function KitchenBoard({ initialOrders, loadError }) {
                         <span className="font-display text-lg font-bold">#{o.id}</span>
                         <span className="text-xs text-ink/50">{formatTime(o.created_at)}</span>
                       </div>
-                      {o.profiles?.full_name && <p className="text-sm text-ink/60">{o.profiles.full_name}</p>}
+                      {o.restaurants && (
+                        <p className="text-xs font-semibold" style={{ color: o.restaurants.accent }}>
+                          {o.restaurants.emoji} {o.restaurants.name}
+                        </p>
+                      )}
+                      <p className="flex items-center gap-2 text-sm text-ink/60">
+                        {o.profiles?.full_name}
+                        {o.payment_status === "paid" ? (
+                          <span className="rounded-full bg-leaf/10 px-2 py-0.5 text-[10px] font-bold text-leaf">PAID</span>
+                        ) : (
+                          <span className="rounded-full bg-mango/20 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            COLLECT {formatPrice(o.total)}
+                          </span>
+                        )}
+                      </p>
                       <ul className="mt-2 text-sm">
                         {(o.order_items ?? []).map((i) => (
                           <li key={i.id}>

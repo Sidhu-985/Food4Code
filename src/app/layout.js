@@ -3,6 +3,9 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { getSession } from "@/lib/supabase/server";
+import { Suspense } from "react";
+import { ConnectionStatus } from "@/components/network/ConnectionStatus";
+import { NavigationProgress } from "@/components/network/NavigationProgress";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
 const body = Inter({ subsets: ["latin"], variable: "--font-body" });
@@ -19,11 +22,15 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="min-h-screen bg-cream font-body text-ink antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <CartProvider>
           <Navbar
             user={user ? { email: user.email, name: profile?.full_name || "" } : null}
             isAdmin={profile?.role === "admin"}
           />
+          <ConnectionStatus />
           <main>{children}</main>
         </CartProvider>
       </body>

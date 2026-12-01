@@ -78,3 +78,35 @@
     background-attachment: fixed;
   }
 }
+
+/* ---------- Loading placeholders ---------- */
+.skeleton {
+  background: linear-gradient(100deg, rgb(31 26 23 / 0.06) 30%, rgb(255 255 255 / 0.7) 50%, rgb(31 26 23 / 0.06) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* Top navigation progress bar */
+@keyframes nav-progress {
+  0% { transform: scaleX(0.05); }
+  40% { transform: scaleX(0.5); }
+  100% { transform: scaleX(0.9); }
+}
+
+/* ---------- Lite mode: slow connection or Data Saver ---------- */
+/* Drops the heaviest effects (animated blurred gradient blobs, fixed backgrounds). */
+html[data-lite="1"] .gradients-container { display: none; }
+html[data-lite="1"] body { background-image: none; background-attachment: scroll; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gradients-container { display: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

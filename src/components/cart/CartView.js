@@ -9,12 +9,18 @@ import { useCart } from "@/components/cart/CartProvider";
 import { DishImage, VegMark } from "@/components/menu/DishImage";
 import { Button as StatefulButton } from "@/components/ui/stateful-button";
 import { createClient, syncRealtimeAuth } from "@/lib/supabase/client";
+import { useRazorpay } from "@/components/payments/useRazorpay";
+import { PaymentOverlay } from "@/components/payments/PaymentOverlay";
+import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 
-export function CartView({ signedIn }) {
-  const { items, total, setQuantity, clear, loaded, sync, hasUnavailable } = useCart();
+export function CartView({ signedIn, onlinePayments }) {
+  const { items, restaurant, total, setQuantity, clear, loaded, sync, hasUnavailable } = useCart();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [method, setMethod] = useState(onlinePayments ? "online" : "counter");
+  const [placedOrderId, setPlacedOrderId] = useState(null);
+  const payment = useRazorpay();
   const router = useRouter();
   const idsKey = items.map((i) => i.id).sort((a, b) => a - b).join(",");
 
@@ -50,6 +56,38 @@ export function CartView({ signedIn }) {
     };
   }, [loaded, idsKey, sync]);
 
+  function goToOrder(orderId = placedOrderId, flag = "placed") {
+    router.push(`/orders/${orderId}?${flag}=1`);
+    router.refresh();
+  }
+
+  async function retryPayment() {
+    const result = await payment.pay(placedOrderId);
+    if (result === "paid") setTimeout(() => goToOrder(placedOrderId, "paid"), 1600);
+  }
+
+  async function payAtCounter() {
+    const { error: e } = await createClient().rpc("switch_to_counter", { p_order_id: placedOrderId });
+    if (e) setError(e.message);
+    goToOrder();
+  }
+
+  if (placedOrderId && !items.length) {
+    // The bag was emptied because an online order was placed; keep the payment overlay on screen.
+    return (
+      <>
+        <div className="mt-10 h-40 animate-pulse rounded-3xl bg-white" />
+        <PaymentOverlay
+          step={payment.step}
+          message={payment.message}
+          onRetry={retryPayment}
+          onCounter={payAtCounter}
+          onClose={() => goToOrder()}
+        />
+      </>
+    );
+  }
+
   if (!loaded) return <div className="mt-10 h-40 animate-pulse rounded-3xl bg-white" />;
 
   if (items.length === 0) {
@@ -74,27 +112,67 @@ export function CartView({ signedIn }) {
       setError("Some dishes in your bag just sold out. Remove them to place the order.");
       return false;
     }
-    const supabase = createClient();
-    const { data: orderId, error: rpcError } = await supabase.rpc("place_order", {
-      p_items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
-      p_note: note,
-    });
-    if (rpcError) {
-      setError(rpcError.message);
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setError("You're offline. Reconnect to place your order. Your bag is saved.");
       return false;
     }
+    const dropped = "Your connection dropped before the order went through. Check My orders, then try again.";
+    let orderId;
+    try {
+      const { data, error: rpcError } = await createClient().rpc("place_order", {
+        p_items: items.map((i) => ({ id: i.id, quantity: i.quantity })),
+        p_note: note,
+        p_payment: method,
+      });
+      if (rpcError) {
+        setError(/fetch|network/i.test(rpcError.message) ? dropped : rpcError.message);
+        return false;
+      }
+      orderId = data;
+    } catch {
+      setError(dropped);
+      return false;
+    }
+
+    if (method === "online") {
+      setPlacedOrderId(orderId);
+      clear();
+      const result = await payment.pay(orderId);
+      if (result === "paid") setTimeout(() => goToOrder(orderId, "paid"), 1600);
+      return result === "paid";
+    }
+
     // Let the success tick play, then go to the live tracking page.
     setTimeout(() => {
       clear();
-      router.push(`/orders/${orderId}?placed=1`);
-      router.refresh();
+      goToOrder(orderId);
     }, 700);
     return true;
   }
 
   return (
-    <div className="mt-8 grid gap-6 md:grid-cols-[1fr_18rem]">
+    <div className="mt-8 grid gap-6 md:grid-cols-[1fr_20rem]">
       <ul className="flex flex-col gap-3">
+        {restaurant && (
+          <li className="flex items-center gap-3 px-1 text-sm text-ink/60">
+            <span
+              className="grid h-8 w-8 place-items-center rounded-xl text-base"
+              style={{ background: restaurant.accent || "#F2542D" }}
+              aria-hidden
+            >
+              🍽️
+            </span>
+            <span>
+              From{" "}
+              <Link
+                href={restaurant.slug === "coconut" ? "/menu" : `/restaurants/${restaurant.slug}`}
+                className="font-semibold text-ink hover:underline"
+              >
+                {restaurant.name}
+              </Link>
+            </span>
+          </li>
+        )}
         <AnimatePresence initial={false}>
           {items.map((item) => (
             <motion.li
@@ -169,7 +247,27 @@ export function CartView({ signedIn }) {
           <span className="text-ink/60">Total</span>
           <span className="font-display text-2xl font-bold">{formatPrice(total)}</span>
         </div>
-        <p className="mt-1 text-xs text-ink/50">Pay at the counter when you pick up.</p>
+
+        <fieldset className="mt-4">
+          <legend className="text-sm font-medium">How would you like to pay?</legend>
+          <div className="mt-2 grid gap-2">
+            {onlinePayments && (
+              <PayOption
+                checked={method === "online"}
+                onChange={() => setMethod("online")}
+                title="Pay now"
+                subtitle="UPI, cards, netbanking (Razorpay)"
+                badge="Faster pickup"
+              />
+            )}
+            <PayOption
+              checked={method === "counter"}
+              onChange={() => setMethod("counter")}
+              title="Pay at the counter"
+              subtitle="Cash or UPI when you pick up"
+            />
+          </div>
+        </fieldset>
 
         {error && (
           <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">
@@ -180,7 +278,7 @@ export function CartView({ signedIn }) {
         <div className="mt-4">
           {signedIn ? (
             <StatefulButton onClick={placeOrder} className="w-full bg-coral py-3 hover:ring-coral">
-              Place order
+              {method === "online" ? `Pay ${formatPrice(total)}` : "Place order"}
             </StatefulButton>
           ) : (
             <Link
@@ -193,5 +291,25 @@ export function CartView({ signedIn }) {
         </div>
       </aside>
     </div>
+  );
+}
+
+function PayOption({ checked, onChange, title, subtitle, badge }) {
+  return (
+    <label
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-2xl p-3 ring-1 transition",
+        checked ? "bg-coral/5 ring-2 ring-coral" : "ring-ink/10 hover:bg-cream"
+      )}
+    >
+      <input type="radio" name="payment" checked={checked} onChange={onChange} className="h-4 w-4 accent-coral" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          {title}
+          {badge && <span className="rounded-full bg-leaf/10 px-2 py-0.5 text-[10px] font-bold text-leaf">{badge}</span>}
+        </span>
+        <span className="block text-xs text-ink/50">{subtitle}</span>
+      </span>
+    </label>
   );
 }

@@ -1,5 +1,8 @@
--- Starter menu. Admins can edit, hide, delete and add photos from /admin/menu.
-insert into public.menu_items (name, description, price, category, is_veg) values
+-- Coconut Canteen's starter menu. Admins can edit, hide, delete and add photos from /admin/menu.
+-- (Demo partner restaurants and their menus are created by migration 20261204000000.)
+insert into public.menu_items (restaurant_id, name, description, price, category, is_veg)
+select r.id, v.name, v.description, v.price, v.category, v.is_veg
+  from public.restaurants r, (values
   ('Masala Dosa', 'Crisp rice-lentil crepe filled with spiced potato, served with coconut chutney and sambar.', 60, 'Breakfast', true),
   ('Idli Sambar (3 pcs)', 'Steamed rice cakes with piping hot sambar and two chutneys.', 45, 'Breakfast', true),
   ('Appam with Veg Stew', 'Lacy fermented rice pancakes with a mild coconut-milk vegetable stew.', 70, 'Breakfast', true),
@@ -17,7 +20,9 @@ insert into public.menu_items (name, description, price, category, is_veg) value
   ('Fresh Lime Soda', 'Sweet, salted or mixed. Your call.', 30, 'Drinks', true),
   ('Tender Coconut Shake', 'Tender coconut flesh blended with chilled coconut water.', 60, 'Drinks', true),
   ('Palada Payasam', 'Slow-cooked rice flakes in sweetened milk.', 50, 'Desserts', true),
-  ('Ice Cream Sundae', 'Vanilla and chocolate scoops with nuts and syrup.', 70, 'Desserts', true);
+  ('Ice Cream Sundae', 'Vanilla and chocolate scoops with nuts and syrup.', 70, 'Desserts', true)
+  ) as v(name, description, price, category, is_veg)
+ where r.slug = 'coconut';
 
 -- Starter photos (same as migration 20261202000000, which runs before this seed on a fresh reset).
 update public.menu_items m

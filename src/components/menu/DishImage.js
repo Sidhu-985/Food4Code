@@ -7,18 +7,32 @@ import { styleFor } from "@/lib/categories";
 // Dish photo, or a warm category-coloured tile when there's no photo or it fails to load.
 export function DishImage({ dish, className, emojiClassName }) {
   const [failedUrl, setFailedUrl] = useState(null);
+  const [loadedUrl, setLoadedUrl] = useState(null);
   if (dish.image_url && failedUrl !== dish.image_url) {
+    const loaded = loadedUrl === dish.image_url;
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={dish.image_url}
-        alt={dish.name}
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onError={() => setFailedUrl(dish.image_url)}
-        className={cn("h-full w-full object-cover", className)}
-      />
+      // Shimmer until the photo arrives, then fade it in (matters on slow connections).
+      <div className={cn("relative h-full w-full overflow-hidden", !loaded && "skeleton")}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={(img) => {
+            // Cached images can finish loading before React attaches onLoad.
+            if (img?.complete && img.naturalWidth && !loaded) setLoadedUrl(dish.image_url);
+          }}
+          src={dish.image_url}
+          alt={dish.name}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoadedUrl(dish.image_url)}
+          onError={() => setFailedUrl(dish.image_url)}
+          className={cn(
+            "h-full w-full object-cover transition-opacity duration-500",
+            loaded ? "opacity-100" : "opacity-0",
+            className
+          )}
+        />
+      </div>
     );
   }
   const style = styleFor(dish.category);

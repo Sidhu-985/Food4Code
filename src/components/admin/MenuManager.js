@@ -21,8 +21,12 @@ export function MenuManager(props) {
   );
 }
 
-function MenuManagerInner({ initialItems, loadError }) {
-  const [items, setItems] = useState(initialItems);
+function MenuManagerInner({ initialItems, restaurants, loadError }) {
+  const [allItems, setItems] = useState(initialItems);
+  const [restaurantId, setRestaurantId] = useState(
+    () => restaurants.find((r) => r.slug === "coconut")?.id ?? restaurants[0]?.id
+  );
+  const items = allItems.filter((i) => i.restaurant_id === restaurantId);
   const [editing, setEditing] = useState(EMPTY);
   const [error, setError] = useState(loadError || "");
   const { setOpen } = useModal();
@@ -62,6 +66,22 @@ function MenuManagerInner({ initialItems, loadError }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-bold tracking-tight">Edit menu</h1>
+          {restaurants.length > 1 && (
+            <label className="mt-3 flex items-center gap-2 text-sm">
+              <span className="text-ink/60">Restaurant</span>
+              <select
+                value={restaurantId}
+                onChange={(e) => setRestaurantId(Number(e.target.value))}
+                className="h-10 rounded-full bg-white px-4 font-semibold ring-1 ring-ink/10 focus:outline-none focus:ring-2 focus:ring-coral/50"
+              >
+                {restaurants.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.emoji} {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <p className="mt-1 text-sm text-ink/60">
             {items.length} dishes · hidden dishes don&apos;t show on the menu
           </p>
@@ -130,7 +150,7 @@ function MenuManagerInner({ initialItems, loadError }) {
       </ul>
 
       <ModalBody className="md:max-w-xl">
-        <DishForm key={editing.id ?? "new"} initial={editing} onSaved={onSaved} />
+        <DishForm key={editing.id ?? "new"} initial={editing} restaurantId={restaurantId} onSaved={onSaved} />
       </ModalBody>
     </>
   );
@@ -154,7 +174,7 @@ function Switch({ checked, onChange, label }) {
   );
 }
 
-function DishForm({ initial, onSaved }) {
+function DishForm({ initial, restaurantId, onSaved }) {
   const { setOpen } = useModal();
   const [form, setForm] = useState({ ...initial, price: initial.price === "" ? "" : String(initial.price) });
   const [file, setFile] = useState(null);
@@ -198,6 +218,7 @@ function DishForm({ initial, onSaved }) {
       }
 
       const row = {
+        restaurant_id: initial.restaurant_id ?? restaurantId,
         name: form.name.trim(),
         description: form.description.trim(),
         price,
@@ -212,7 +233,7 @@ function DishForm({ initial, onSaved }) {
         ? supabase.from("menu_items").insert(row)
         : supabase.from("menu_items").update(row).eq("id", initial.id);
       const { data, error: saveErr } = await query
-        .select("id, name, description, price, category, image_url, image_credit, image_credit_url, is_veg, available")
+        .select("id, restaurant_id, name, description, price, category, image_url, image_credit, image_credit_url, is_veg, available")
         .single();
       if (saveErr) throw saveErr;
 

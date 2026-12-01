@@ -1,36 +1,40 @@
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MenuBrowser } from "@/components/menu/MenuBrowser";
 import { MenuHeader } from "@/components/menu/MenuHeader";
-import { CATEGORY_ORDER } from "@/lib/categories";
+import { getMenu, getRestaurant } from "@/lib/restaurants";
 
 export const metadata = { title: "Menu" };
 export const dynamic = "force-dynamic";
 
+// The campus canteen's own menu. Partner restaurants live under /restaurants/[slug].
 export default async function MenuPage({ searchParams }) {
   const { category } = await searchParams;
   const supabase = await createClient();
-  const { data: dishes, error } = await supabase
-    .from("menu_items")
-    .select("id, name, description, price, category, image_url, image_credit, image_credit_url, is_veg")
-    .eq("available", true)
-    .order("id");
+  const restaurant = await getRestaurant(supabase, "coconut");
+  if (!restaurant) notFound();
 
-  const categories = [...new Set((dishes ?? []).map((d) => d.category))].sort(
-    (a, b) => (CATEGORY_ORDER.indexOf(a) + 1 || 99) - (CATEGORY_ORDER.indexOf(b) + 1 || 99)
-  );
+  let dishes = [];
+  let failed = false;
+  try {
+    dishes = await getMenu(supabase, restaurant.id);
+  } catch {
+    failed = true;
+  }
 
   return (
     <>
       <MenuHeader />
       <div className="mx-auto max-w-6xl px-4 pb-16">
-        {error ? (
+        {failed ? (
           <p className="mt-10 rounded-2xl bg-red-50 p-4 text-center text-red-700">
             Couldn&apos;t load the menu right now. Please refresh in a moment.
           </p>
         ) : (
           <MenuBrowser
-            dishes={dishes ?? []}
-            initialCategory={categories.includes(category) ? category : "All"}
+            dishes={dishes}
+            restaurant={restaurant}
+            initialCategory={dishes.some((d) => d.category === category) ? category : "All"}
           />
         )}
       </div>

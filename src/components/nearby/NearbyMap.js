@@ -2,6 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { KINDS, directionsUrl, formatDistance } from "@/lib/osm";
@@ -78,8 +79,10 @@ export default function NearbyMap({ origin, radius, places, selectedId, onSelect
             <br />
             {KINDS[p.kind].one} · {formatDistance(p.distance)}
             <br />
+            <Link href={`/nearby/${p.id}`}>See menu →</Link>
+            {" · "}
             <a href={directionsUrl(p)} target="_blank" rel="noopener noreferrer">
-              Directions →
+              Directions
             </a>
             {p.menuUrl && (
               <>

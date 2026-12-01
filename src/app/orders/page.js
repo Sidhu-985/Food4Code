@@ -13,7 +13,7 @@ export default async function OrdersPage() {
 
   const { data: orders } = await supabase
     .from("orders")
-    .select("id, status, total, created_at, order_items(name, quantity)")
+    .select("id, status, total, created_at, payment_status, order_items(name, quantity), restaurants(name, emoji)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -39,7 +39,8 @@ export default async function OrdersPage() {
               >
                 <div className="min-w-0">
                   <p className="font-semibold">
-                    Order #{o.id} <span className="font-normal text-ink/50">· {formatTime(o.created_at)}</span>
+                    {o.restaurants?.emoji} {o.restaurants?.name ?? "Order"} · #{o.id}{" "}
+                    <span className="font-normal text-ink/50">· {formatTime(o.created_at)}</span>
                   </p>
                   <p className="mt-1 truncate text-sm text-ink/60">
                     {o.order_items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
