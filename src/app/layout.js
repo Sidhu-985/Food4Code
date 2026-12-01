@@ -4,6 +4,7 @@ import { CartProvider } from "@/components/cart/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { getSession } from "@/lib/supabase/server";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { ConnectionStatus } from "@/components/network/ConnectionStatus";
 import { NavigationProgress } from "@/components/network/NavigationProgress";
 
@@ -18,6 +19,8 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const { user, profile } = await getSession();
+  // Staff can choose to browse as a customer; this is only a display preference.
+  const viewAsCustomer = (await cookies()).get("coconut_view")?.value === "customer";
 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
@@ -29,6 +32,7 @@ export default async function RootLayout({ children }) {
           <Navbar
             user={user ? { email: user.email, name: profile?.full_name || "" } : null}
             isAdmin={profile?.role === "admin"}
+            viewAsCustomer={viewAsCustomer}
           />
           <ConnectionStatus />
           <main>{children}</main>
