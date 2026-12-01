@@ -2,6 +2,7 @@
 
 import { timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/format";
@@ -114,6 +115,7 @@ export async function adminSignup(_prev, formData) {
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete("coconut_view");
   revalidatePath("/", "layout");
   redirect("/");
 }
