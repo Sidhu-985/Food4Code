@@ -8,7 +8,16 @@ export default {
   ],
   theme: {
   	extend: {
+  		fontFamily: {
+  			display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+  			body: ['var(--font-body)', 'system-ui', 'sans-serif'],
+  		},
   		colors: {
+  			cream: '#FFF8EE',
+  			ink: '#1F1A17',
+  			coral: '#F2542D',
+  			leaf: '#2F7D4F',
+  			husk: '#8A5A3B',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

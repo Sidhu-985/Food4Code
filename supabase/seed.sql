@@ -1,0 +1,20 @@
+-- Starter menu. Admins can edit, hide, delete and add photos from /admin/menu.
+insert into public.menu_items (name, description, price, category, is_veg) values
+  ('Masala Dosa', 'Crisp rice-lentil crepe filled with spiced potato, served with coconut chutney and sambar.', 60, 'Breakfast', true),
+  ('Idli Sambar (3 pcs)', 'Steamed rice cakes with piping hot sambar and two chutneys.', 45, 'Breakfast', true),
+  ('Appam with Veg Stew', 'Lacy fermented rice pancakes with a mild coconut-milk vegetable stew.', 70, 'Breakfast', true),
+  ('Puttu & Kadala Curry', 'Steamed rice and coconut cylinders with black chickpea curry.', 55, 'Breakfast', true),
+  ('Kerala Meals', 'Rice, sambar, rasam, thoran, avial, pickle, papadam and payasam.', 90, 'Meals', true),
+  ('Chicken Biryani', 'Malabar-style biryani with jeerakasala rice, raita and pickle.', 150, 'Meals', false),
+  ('Fish Curry Meals', 'Rice with tangy Kerala fish curry, thoran and papadam.', 130, 'Meals', false),
+  ('Parotta & Chicken Curry', 'Two flaky Kerala parottas with a rich chicken curry.', 110, 'Meals', false),
+  ('Veg Fried Rice', 'Wok-tossed rice with vegetables and spring onion.', 90, 'Meals', true),
+  ('Chicken 65', 'Spicy, crisp fried chicken bites with curry leaves.', 120, 'Snacks', false),
+  ('Gobi Manchurian', 'Crispy cauliflower tossed in a tangy Indo-Chinese sauce.', 90, 'Snacks', true),
+  ('Pazham Pori (2 pcs)', 'Ripe plantain fritters, a Kerala tea-time classic.', 30, 'Snacks', true),
+  ('Samosa (2 pcs)', 'Crisp pastry with spiced potato and peas, with mint chutney.', 30, 'Snacks', true),
+  ('Filter Coffee', 'Strong South Indian decoction coffee with frothy milk.', 25, 'Drinks', true),
+  ('Fresh Lime Soda', 'Sweet, salted or mixed. Your call.', 30, 'Drinks', true),
+  ('Tender Coconut Shake', 'Tender coconut flesh blended with chilled coconut water.', 60, 'Drinks', true),
+  ('Palada Payasam', 'Slow-cooked rice flakes in sweetened milk.', 50, 'Desserts', true),
+  ('Ice Cream Sundae', 'Vanilla and chocolate scoops with nuts and syrup.', 70, 'Desserts', true);

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { motion, stagger, useAnimate, useInView } from "framer-motion";
+import { motion, stagger, useAnimate, useInView } from "motion/react";
 import { useEffect } from "react";
 
 export const TypewriterEffect = ({
@@ -84,7 +84,8 @@ export const TypewriterEffect = ({
 export const TypewriterEffectSmooth = ({
   words,
   className,
-  cursorClassName
+  cursorClassName,
+  textClassName
 }) => {
   const wordsArray = words.map((word) => {
     return {
@@ -125,7 +126,7 @@ export const TypewriterEffectSmooth = ({
           delay: 1,
         }}>
         <div
-          className="text-xs sm:text-base md:text-xl lg:text:3xl xl:text-5xl font-bold"
+          className={cn("text-xs sm:text-base md:text-xl lg:text-3xl xl:text-5xl font-bold", textClassName)}
           style={{
             whiteSpace: "nowrap",
           }}>
